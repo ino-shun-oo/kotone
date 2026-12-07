@@ -7,6 +7,8 @@ the full development tree.
   `git check-attr` on hypothetical paths (no files created, no Git state changed). Case-sensitive
   mode (Linux / Raspberry Pi) is simulated with core.ignorecase=false.
 - No tracked file is a model weight, an audio recording, a dataset body or a credentials file.
+- Model hypothesis files (*.hyp.jsonl) are kept private: they must not be tracked in a public
+  repository (the full development tree, recognised by its management/ directory, keeps them).
 """
 
 import shutil
@@ -51,6 +53,7 @@ SECRET_NAMES = {".env", "id_rsa", "credentials.json", "secrets.json", "secrets.y
                 "google-services.json", "local.properties"}
 PUBLIC_AUDIO_DIR = PurePosixPath("tests/fixtures/audio/public")
 DATA_BODY_DIRS = {"raw", "processed", "downloads", "cache"}
+DEV_TREE = (ROOT / "management").is_dir()
 
 
 def _git_available() -> bool:
@@ -61,9 +64,11 @@ def _git_available() -> bool:
     return r.returncode == 0
 
 
-def forbidden_reason(path: str) -> str | None:
+def forbidden_reason(path: str, public: bool = True) -> str | None:
     """Why a tracked path must not be in a public repository, or None if it may be."""
     p = PurePosixPath(path)
+    if public and p.name.lower().endswith(".hyp.jsonl"):
+        return "model hypotheses (kept private)"
     suffix, name, parts = p.suffix.lower(), p.name.lower(), p.parts
     if suffix in WEIGHT_SUFFIXES or "weights" in parts or "checkpoints" in parts:
         return "model weight"
@@ -118,6 +123,8 @@ class ForbiddenRuleTest(unittest.TestCase):
         for p in ("models/vad_tiny/model.onnx", "models/x/weights/a.txt", "a/b.WAV",
                   "datasets/fleurs_ja/processed/wav/a.txt", ".env", "k/key.pem", "recordings/a.txt"):
             self.assertIsNotNone(forbidden_reason(p), p)
+        self.assertIsNotNone(forbidden_reason("benchmarks/results/x/asr_a.hyp.jsonl"))
+        self.assertIsNone(forbidden_reason("benchmarks/results/x/asr_a.hyp.jsonl", public=False))
         for p in ("models/vad_tiny/kotone_model.json", "tests/fixtures/audio/public/a.wav",
                   "datasets/fleurs_ja/README.md", ".env.example", "src/kotone/audio/io.py",
                   "benchmarks/results/x/suite.json"):
@@ -129,7 +136,7 @@ class TrackedFilesTest(unittest.TestCase):
     def test_no_forbidden_tracked_files(self):
         r = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True)
         files = [f for f in r.stdout.decode("utf-8").split("\0") if f]
-        bad = sorted(f"{f}: {why}" for f in files if (why := forbidden_reason(f)))
+        bad = sorted(f"{f}: {why}" for f in files if (why := forbidden_reason(f, public=not DEV_TREE)))
         self.assertEqual(bad, [])
 
 
