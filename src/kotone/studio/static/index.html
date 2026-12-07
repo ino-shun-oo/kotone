@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kotone Studio</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1f; --mute: #6b6b70; --line: #e3e3e0;
+    --accent: #2f6fdb; --speech: rgba(47,111,219,0.14); --f0: #d9532b; --warn-bg: #fff4d6; --warn-ink: #7a5600;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151517; --panel: #1e1e21; --ink: #ececee; --mute: #9a9aa2; --line: #2e2e33;
+      --accent: #6b9cf0; --speech: rgba(107,156,240,0.18); --f0: #f08a5d; --warn-bg: #3a3014; --warn-ink: #f0d27a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.6 system-ui, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+  header { display: flex; align-items: baseline; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .02em; }
+  header .tag { color: var(--mute); font-size: 13px; }
+  header .ver { margin-left: auto; color: var(--mute); font-size: 12px; font-variant-numeric: tabular-nums; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 24px 48px; display: grid; gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  button, select, label.file { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    border-radius: 7px; padding: 6px 12px; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, select:focus-visible, label.file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  label.file input { display: none; }
+  .sep { width: 1px; align-self: stretch; background: var(--line); }
+  .field { display: flex; gap: 6px; align-items: center; color: var(--mute); }
+  #drop { border: 1.5px dashed var(--line); border-radius: 10px; padding: 14px; text-align: center; color: var(--mute); }
+  #drop.over { border-color: var(--accent); color: var(--accent); }
+  #status { color: var(--mute); min-height: 1.6em; }
+  #status.err { color: var(--f0); }
+  canvas { width: 100%; display: block; border-radius: 6px; }
+  .track h2 { font-size: 13px; font-weight: 600; margin: 0 0 6px; color: var(--mute); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td { padding: 4px 0; border-bottom: 1px solid var(--line); }
+  td:first-child { color: var(--mute); width: 50%; }
+  .transcript { font-size: 18px; min-height: 1.6em; word-break: break-all; }
+  .phon { color: var(--mute); font-family: ui-monospace, Consolas, monospace; font-size: 12px; margin-top: 6px; word-break: break-all; }
+  .badge { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 99px; background: var(--warn-bg); color: var(--warn-ink); margin-left: 8px; vertical-align: middle; }
+  audio { width: 100%; margin-top: 10px; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--mute); margin-top: 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  footer { text-align: center; color: var(--mute); font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kotone Studio</h1><span class="tag">Be light.</span>
+  <span class="ver" id="ver"></span>
+</header>
+<main>
+  <section class="panel">
+    <div class="controls">
+      <label class="file">WAV を開く<input type="file" id="file" accept=".wav,audio/wav"></label>
+      <button id="demo">デモ音声</button>
+      <button id="rec">録音</button>
+      <span class="sep"></span>
+      <span class="field">VAD <select id="vad"><option value="energy">energy（暫定ベースライン）</option></select></span>
+      <span class="field">ASR <select id="asr"><option value="mock">mock（モック）</option></select></span>
+      <button class="primary" id="run" disabled>解析</button>
+    </div>
+    <div id="drop" style="margin-top:12px">ここに WAV ファイルをドロップ（音声はこの PC の中だけで処理されます）</div>
+    <div id="status" role="status" aria-live="polite"></div>
+    <audio id="player" controls hidden></audio>
+  </section>
+
+  <section class="panel track">
+    <h2>波形・発話区間（VAD）</h2>
+    <canvas id="wave" height="160"></canvas>
+    <div class="legend"><span><i style="background:var(--speech)"></i>発話区間</span><span><i style="background:var(--accent)"></i>発話確率</span></div>
+  </section>
+
+  <section class="panel track">
+    <h2>ピッチ（F0）・エネルギー</h2>
+    <canvas id="pitch" height="160"></canvas>
+    <div class="legend"><span><i style="background:var(--f0)"></i>F0 [Hz]</span><span><i style="background:var(--mute)"></i>エネルギー [dB]</span></div>
+  </section>
+
+  <div class="grid">
+    <section class="panel">
+      <h2 style="font-size:13px;margin:0 0 8px;color:var(--mute)">認識結果 <span id="asrbadge"></span></h2>
+      <div class="transcript" id="text">—</div>
+      <div class="phon" id="phon"></div>
+    </section>
+    <section class="panel">
+      <h2 style="font-size:13px;margin:0 0 8px;color:var(--mute)">要約・処理時間</h2>
+      <table id="summary"><tbody></tbody></table>
+    </section>
+  </div>
+  <footer>Kotone 0.1-alpha — 実験段階のツールです。モック・暫定ベースラインの結果は性能評価に使わないでください。</footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let wavBlob = null, result = null;
+
+function status(msg, err = false) { $("status").textContent = msg; $("status").className = err ? "err" : ""; }
+function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+async function init() {
+  try {
+    const info = await (await fetch("/api/info")).json();
+    $("ver").textContent = `v${info.version} · ${info.providers.join(", ") || "onnxruntime なし"}`;
+    for (const m of info.models) {
+      const sel = m.task === "vad" ? $("vad") : m.task === "asr" ? $("asr") : null;
+      if (!sel) continue;
+      const o = document.createElement("option");
+      o.value = m.name; o.disabled = !m.has_weights;
+      o.textContent = m.name + (m.has_weights ? "" : "（重みなし）") + (m.is_mock ? "［mock］" : "");
+      sel.appendChild(o);
+    }
+  } catch (e) { status("サーバ情報を取得できません: " + e, true); }
+}
+
+function setAudio(blob, label) {
+  wavBlob = blob;
+  const p = $("player"); p.src = URL.createObjectURL(blob); p.hidden = false;
+  $("run").disabled = false;
+  status(`${label} を読み込みました（${(blob.size / 1024).toFixed(0)} KB）。「解析」を押してください。`);
+}
+
+$("file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) setAudio(f, f.name); });
+const drop = $("drop");
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) setAudio(f, f.name); });
+$("demo").addEventListener("click", async () => { const b = await (await fetch("/api/demo.wav")).blob(); setAudio(b, "デモ音声（合成）"); run(); });
+
+// ---- ブラウザ録音（PCM を WAV にエンコード。外部送信なし） ----
+let rec = null;
+$("rec").addEventListener("click", async () => {
+  if (rec) { rec.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false } });
+    const ctx = new AudioContext();
+    const src = ctx.createMediaStreamSource(stream);
+    const proc = ctx.createScriptProcessor(4096, 1, 1);
+    const chunks = [];
+    proc.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+    src.connect(proc); proc.connect(ctx.destination);
+    $("rec").textContent = "停止"; status("録音中…");
+    rec = { stop: () => {
+      proc.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop());
+      const n = chunks.reduce((a, c) => a + c.length, 0), pcm = new Float32Array(n);
+      let o = 0; for (const c of chunks) { pcm.set(c, o); o += c.length; }
+      setAudio(encodeWav(pcm, ctx.sampleRate), "録音");
+      ctx.close(); rec = null; $("rec").textContent = "録音";
+    } };
+  } catch (e) { status("マイクを使用できません: " + e.message, true); }
+});
+
+function encodeWav(pcm, sr) {
+  const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + pcm.length * 2, true); w(8, "WAVE"); w(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, pcm.length * 2, true);
+  for (let i = 0; i < pcm.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i])) * 32767, true);
+  return new Blob([buf], { type: "audio/wav" });
+}
+
+// ---- 解析 ----
+$("run").addEventListener("click", run);
+async function run() {
+  if (!wavBlob) return;
+  $("run").disabled = true; status("解析中…");
+  try {
+    const q = new URLSearchParams({ vad: $("vad").value, asr: $("asr").value });
+    const res = await fetch("/api/analyze?" + q, { method: "POST", body: wavBlob, headers: { "Content-Type": "audio/wav" } });
+    const d = await res.json();
+    if (d.error) throw new Error(d.error);
+    result = d; render();
+    status(`完了：${d.duration_s.toFixed(2)} 秒の音声を ${(d.timings.total_s * 1000).toFixed(0)} ms で処理（RTF ${d.timings.rtf.toFixed(3)}）`);
+  } catch (e) { status("解析に失敗しました: " + e.message, true); }
+  $("run").disabled = false;
+}
+
+function setupCanvas(c) {
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.height / (c._dpr || 1);
+  c._dpr = dpr; c.width = w * dpr; c.height = h * dpr; c.style.height = h + "px";
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, w, h];
+}
+
+function render() {
+  if (!result) return;
+  const d = result, dur = d.duration_s || 1;
+  // 波形 + VAD
+  let [g, w, h] = setupCanvas($("wave"));
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = css("--speech");
+  for (const [s, e] of d.segments) g.fillRect(s / dur * w, 0, (e - s) / dur * w, h);
+  g.strokeStyle = css("--ink"); g.globalAlpha = .55; g.beginPath();
+  d.waveform.forEach(([mn, mx], i) => { const x = i / d.waveform.length * w; g.moveTo(x, h / 2 - mx * h / 2); g.lineTo(x, h / 2 - mn * h / 2); });
+  g.stroke(); g.globalAlpha = 1;
+  if (d.vad_probs) {
+    g.strokeStyle = css("--accent"); g.lineWidth = 1.5; g.beginPath();
+    d.vad_probs.forEach((p, i) => { const x = i * 0.01 / dur * w, y = h - p * (h - 8) - 4; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.stroke(); g.lineWidth = 1;
+  }
+  drawPlayhead(g, w, h, dur);
+  // ピッチ
+  [g, w, h] = setupCanvas($("pitch"));
+  g.clearRect(0, 0, w, h);
+  const pr = d.prosody || {}, f0 = pr.f0 || [], en = pr.energy_db || [], hop = pr.hop_s || 0.01;
+  const fmax = 500, fmin = 50;
+  g.strokeStyle = css("--line"); g.fillStyle = css("--mute"); g.font = "11px system-ui";
+  for (const f of [100, 200, 300, 400]) { const y = h - (f - fmin) / (fmax - fmin) * h; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.fillText(f + " Hz", 4, y - 2); }
+  if (en.length) {
+    const emax = Math.max(...en), emin = emax - 60;
+    // エネルギーは下部 35% に淡い塗りで表示（F0 と重ならないように）
+    g.fillStyle = css("--mute"); g.globalAlpha = .18; g.beginPath(); g.moveTo(0, h);
+    en.forEach((v, i) => g.lineTo(i * hop / dur * w, h - Math.max(0, (v - emin) / 60) * h * 0.35));
+    g.lineTo(w, h); g.closePath(); g.fill(); g.globalAlpha = 1;
+  }
+  g.fillStyle = css("--f0");
+  f0.forEach((f, i) => { if (f > 0) g.fillRect(i * hop / dur * w - 1, h - (f - fmin) / (fmax - fmin) * h - 1, 2.5, 2.5); });
+  drawPlayhead(g, w, h, dur);
+  // 認識結果
+  const t = d.transcript || {};
+  $("text").textContent = t.text || "—";
+  $("phon").textContent = (t.phonemes || []).join(" ");
+  $("asrbadge").innerHTML = t.is_mock ? '<span class="badge">MOCK：認識していません</span>' : "";
+  // 要約
+  const rows = [["音声長", dur.toFixed(2) + " s"], ["発話区間", d.segments.length + " 個"],
+    ["VAD", d.backends.vad + (d.backends.vad_is_mock ? "（暫定）" : "")], ["ASR", d.backends.asr + (d.backends.asr_is_mock ? "（モック）" : "")]];
+  const s = pr.summary || {};
+  if (s.f0_median_hz) rows.push(["F0 中央値", s.f0_median_hz + " Hz"], ["F0 範囲", s.f0_range_semitones + " 半音"]);
+  if (s.final_intonation) rows.push(["文末イントネーション", { rise: "上昇調", fall: "下降調", flat: "平坦" }[s.final_intonation] + `（${s.final_slope_st_per_s} 半音/s）`]);
+  if (s.rate_nuclei_per_s) rows.push(["発話速度（簡易推定）", s.rate_nuclei_per_s + " 拍/s 相当"]);
+  rows.push(["処理時間", (d.timings.total_s * 1000).toFixed(1) + " ms"], ["RTF", d.timings.rtf.toFixed(4)]);
+  $("summary").tBodies[0].innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
+}
+
+function drawPlayhead(g, w, h, dur) {
+  const p = $("player");
+  if (!p.src || !p.currentTime) return;
+  g.strokeStyle = css("--f0"); g.beginPath(); const x = p.currentTime / dur * w; g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
+}
+$("player").addEventListener("timeupdate", render);
+window.addEventListener("resize", render);
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+# ===== Kotone .gitignore =====
+# 方針：DEC-010（データセット・モデル重み）／DEC-011（実験結果）／DEC-013（一時ファイル）
+#
+# 注意：.gitignore は情報漏洩対策の「補助手段」であり、完全な防止策ではない。
+#   - 既に追跡済みのファイルには効かない。
+#   - `git add -f` で無視を回避できる。
+#   - 未知のファイル名・想定外の場所に保存された秘密情報やデータは除外されない。
+#   コミット前に `git status` と差分を必ず目視確認すること。
+#
+# 大文字・小文字：Windows（core.ignorecase=true）では大小を区別せずに照合されるが、
+#   Linux / Raspberry Pi では区別される。拡張子・認証情報ファイル名は [wW][aA][vV] の形で両方に一致させる。
+#   ディレクトリ名は小文字で作成すること。
+#
+# 基本方針は「用途別ディレクトリで除外」。拡張子による除外は、個人音声・認証情報・モデル重みの
+#   置き忘れを防ぐ安全網に限定する。
+
+# ------------------------------------------------------------
+# 1. 一時ファイル・キャッシュ
+# ------------------------------------------------------------
+/.tmp/
+*.[tT][mM][pP]
+*.[tT][eE][mM][pP]
+*~
+~$*
+*.sw[op]
+.cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+node_modules/
+
+# ------------------------------------------------------------
+# 2. 認証情報・秘密鍵・トークン・Android 署名鍵
+#    説明文書（docs/secrets-policy.md 等）と設定テンプレート（.env.example 等）は管理対象。
+# ------------------------------------------------------------
+# 環境変数ファイル
+.[eE][nN][vV]
+.[eE][nN][vV].*
+!.env.example
+!.env.*.example
+# 秘密情報ファイル・ディレクトリ
+[sS][eE][cC][rR][eE][tT][sS].[jJ][sS][oO][nN]
+[sS][eE][cC][rR][eE][tT][sS].[yY][aA][mM][lL]
+[sS][eE][cC][rR][eE][tT][sS].[yY][mM][lL]
+[sS][eE][cC][rR][eE][tT][sS].[tT][oO][mM][lL]
+[sS][eE][cC][rR][eE][tT][sS]/
+*.[sS][eE][cC][rR][eE][tT]
+[cC][rR][eE][dD][eE][nN][tT][iI][aA][lL][sS].[jJ][sS][oO][nN]
+[cC][rR][eE][dD][eE][nN][tT][iI][aA][lL][sS]-*.[jJ][sS][oO][nN]
+[cC][rR][eE][dD][eE][nN][tT][iI][aA][lL][sS]_*.[jJ][sS][oO][nN]
+[sS][eE][rR][vV][iI][cC][eE]-[aA][cC][cC][oO][uU][nN][tT]*.[jJ][sS][oO][nN]
+[gG][oO][oO][gG][lL][eE]-[sS][eE][rR][vV][iI][cC][eE][sS].[jJ][sS][oO][nN]
+[gG][oO][oO][gG][lL][eE][sS][eE][rR][vV][iI][cC][eE]-[iI][nN][fF][oO].[pP][lL][iI][sS][tT]
+# 既知のトークン保存ファイル
+.[pP][yY][pP][iI][rR][cC]
+.[nN][eE][tT][rR][cC]
+_[nN][eE][tT][rR][cC]
+.[gG][iI][tT]-[cC][rR][eE][dD][eE][nN][tT][iI][aA][lL][sS]
+.[nN][pP][mM][rR][cC]
+[kK][aA][gG][gG][lL][eE].[jJ][sS][oO][nN]
+[tT][oO][kK][eE][nN].[jJ][sS][oO][nN]
+*.[tT][oO][kK][eE][nN]
+.[hH][uU][gG][gG][iI][nN][gG][fF][aA][cC][eE]/
+# SSH 鍵・証明書・秘密鍵
+[iI][dD]_[rR][sS][aA]*
+[iI][dD]_[dD][sS][aA]*
+[iI][dD]_[eE][cC][dD][sS][aA]*
+[iI][dD]_[eE][dD]25519*
+*.[pP][eE][mM]
+*.[kK][eE][yY]
+*.[pP][pP][kK]
+*.[pP]12
+*.[pP][fF][xX]
+# Android 署名鍵・署名設定
+*.[jJ][kK][sS]
+*.[kK][eE][yY][sS][tT][oO][rR][eE]
+[kK][eE][yY][sS][tT][oO][rR][eE].[pP][rR][oO][pP][eE][rR][tT][iI][eE][sS]
+[sS][iI][gG][nN][iI][nN][gG].[pP][rR][oO][pP][eE][rR][tT][iI][eE][sS]
+
+# ------------------------------------------------------------
+# 3. ローカル環境固有の設定
+# ------------------------------------------------------------
+[lL][oO][cC][aA][lL].[pP][rR][oO][pP][eE][rR][tT][iI][eE][sS]
+*.local
+*.local.*
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+# 仮想環境
+.venv/
+venv/
+
+# ------------------------------------------------------------
+# 4. ビルド成果物
+#    ルート直下と、明示した生成物ディレクトリのみ除外する。
+#    src/kotone/build/ や tools/build/ などのソースディレクトリは管理対象。
+# ------------------------------------------------------------
+/build/
+/dist/
+/out/
+/target/
+sdk/android/**/build/
+*.egg-info/
+.gradle/
+.cxx/
+.externalNativeBuild/
+cmake-build-*/
+*.[aA][pP][kK]
+*.[aA][aA][bB]
+*.[oO]
+*.[oO][bB][jJ]
+
+# ------------------------------------------------------------
+# 5. データセット本体
+#    datasets/<name>/ 直下の取得スクリプト・メタデータ・説明文書は管理対象。
+#    データ本体は以下のサブディレクトリに置く。
+# ------------------------------------------------------------
+datasets/**/raw/
+datasets/**/processed/
+datasets/**/downloads/
+datasets/**/cache/
+# データ保存領域のアーカイブ（プロジェクト全体では除外しない）
+datasets/**/*.[zZ][iI][pP]
+datasets/**/*.[tT][aA][rR]
+datasets/**/*.[gG][zZ]
+datasets/**/*.[tT][gG][zZ]
+datasets/**/*.[bB][zZ]2
+datasets/**/*.[xX][zZ]
+datasets/**/*.[zZ][sS][tT]
+datasets/**/*.7[zZ]
+datasets/**/*.[rR][aA][rR]
+models/**/*.[zZ][iI][pP]
+models/**/*.[tT][aA][rR]
+models/**/*.[gG][zZ]
+models/**/*.[tT][gG][zZ]
+models/**/*.7[zZ]
+experiments/**/*.[zZ][iI][pP]
+experiments/**/*.[tT][aA][rR]
+experiments/**/*.[gG][zZ]
+experiments/**/*.[tT][gG][zZ]
+experiments/**/*.7[zZ]
+
+# ------------------------------------------------------------
+# 6. 個人の録音音声
+# ------------------------------------------------------------
+recordings/
+**/private/
+# 安全網：音声ファイルは原則除外（例外は §9）
+*.[wW][aA][vV]
+*.[fF][lL][aA][cC]
+*.[mM][pP]3
+*.[mM][pP]4
+*.[oO][gG][gG]
+*.[oO][pP][uU][sS]
+*.[mM]4[aA]
+*.[aA][aA][cC]
+*.[aA][iI][fF]
+*.[aA][iI][fF][fF]
+*.[wW][mM][aA]
+*.[wW][eE][bB][mM]
+*.3[gG][pP]
+*.[aA][mM][rR]
+*.[pP][cC][mM]
+*.[rR][aA][wW]
+*.[aA][uU]
+*.[cC][aA][fF]
+
+# ------------------------------------------------------------
+# 7. 学習済みモデル重み・チェックポイント
+# ------------------------------------------------------------
+models/**/weights/
+experiments/**/weights/
+**/checkpoints/
+# 安全網（全域）：重み専用の形式
+*.[sS][aA][fF][eE][tT][eE][nN][sS][oO][rR][sS]
+*.[cC][kK][pP][tT]
+*.[pP][tT]
+*.[pP][tT][hH]
+*.[gG][gG][uU][fF]
+*.[gG][gG][mM][lL]
+*.[oO][nN][nN][xX]
+*.[oO][rR][tT]
+*.[tT][fF][lL][iI][tT][eE]
+*.[pP][tT][eE]
+*.[mM][lL][mM][oO][dD][eE][lL]
+# 安全網（モデル保存領域）：汎用的な形式。tests/ 等のテストデータは管理対象のまま
+models/**/*.[bB][iI][nN]
+models/**/*.[pP][aA][rR][aA][mM]
+models/**/*.[nN][pP][yY]
+models/**/*.[nN][pP][zZ]
+models/**/*.[pP][kK][lL]
+models/**/*.[hH]5
+models/**/*.[pP][bB]
+models/**/*.[jJ][oO][bB][lL][iI][bB]
+experiments/**/*.[bB][iI][nN]
+experiments/**/*.[pP][aA][rR][aA][mM]
+experiments/**/*.[nN][pP][yY]
+experiments/**/*.[nN][pP][zZ]
+experiments/**/*.[pP][kK][lL]
+experiments/**/*.[hH]5
+experiments/**/*.[pP][bB]
+experiments/**/*.[jJ][oO][bB][lL][iI][bB]
+sdk/**/assets/**/*.[bB][iI][nN]
+sdk/**/assets/**/*.[pP][aA][rR][aA][mM]
+
+# ------------------------------------------------------------
+# 8. 生の学習ログ・実験出力
+#    experiments/<実験ID>/ の設定・ハイパーパラメータ・結果要約・集計データは管理対象。
+#    生ログ・出力は以下のサブディレクトリに置く。
+# ------------------------------------------------------------
+experiments/**/logs/
+experiments/**/raw/
+experiments/**/outputs/
+experiments/**/runs/
+benchmarks/**/raw/
+benchmarks/**/logs/
+**/wandb/
+**/mlruns/
+**/lightning_logs/
+/runs/
+# 安全網：ログファイル（要約・集計は .md / .csv / .json 等で保存する）
+*.[lL][oO][gG]
+
+# ------------------------------------------------------------
+# 9. 例外：公開可能と明示的に判断されたテスト用音声
+#    tests/fixtures/audio/public/ 配下の、公開可能な音声形式（wav / flac / ogg / opus / mp3）のみ再許可する。
+#    認証情報・秘密鍵・.env・private/ などは上記の規則により引き続き除外される。
+#    出典・生成方法・ライセンスを同ディレクトリの説明文書に記録すること。
+# ------------------------------------------------------------
+!tests/fixtures/audio/public/**/*.[wW][aA][vV]
+!tests/fixtures/audio/public/**/*.[fF][lL][aA][cC]
+!tests/fixtures/audio/public/**/*.[oO][gG][gG]
+!tests/fixtures/audio/public/**/*.[oO][pP][uU][sS]
+!tests/fixtures/audio/public/**/*.[mM][pP]3

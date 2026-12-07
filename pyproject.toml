@@ -1,0 +1,34 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kotone"
+version = "0.1.0a0"
+description = "Kotone — Be light. Japanese speech AI toolkit (0.1-alpha, experimental)"
+readme = "README.md"
+requires-python = ">=3.11"
+# コードのライセンス。モデルの重み・データ由来物は対象外
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = [
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+# CPU 推論（ONNX Runtime）
+runtime = ["onnxruntime>=1.18"]
+# マイク入力
+mic = ["sounddevice>=0.4"]
+# 開発・テスト
+dev = ["pytest>=8"]
+all = ["kotone[runtime,mic,dev]"]
+
+[project.scripts]
+kotone = "kotone.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kotone"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

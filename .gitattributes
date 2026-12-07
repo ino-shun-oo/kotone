@@ -1,0 +1,76 @@
+# ===== Kotone .gitattributes =====
+# 方針（DEC-009）：テキストは LF に統一。バイナリは改行変換しない。
+# リポジトリ内の設定で完結させ、グローバル／システムの Git 設定（core.autocrlf 等）に依存しない。
+
+# --- 既定：テキストと判定されたファイルは LF ---
+* text=auto eol=lf
+
+# --- Windows 固有：CRLF が必要な形式 ---
+*.[bB][aA][tT] text eol=crlf
+*.[cC][mM][dD] text eol=crlf
+
+# --- バイナリ：改行変換・差分・マージを行わない ---
+# 音声
+*.[wW][aA][vV]       binary
+*.[fF][lL][aA][cC]   binary
+*.[mM][pP]3          binary
+*.[oO][gG][gG]       binary
+*.[oO][pP][uU][sS]   binary
+*.[mM]4[aA]          binary
+*.[aA][aA][cC]       binary
+*.[aA][iI][fF]       binary
+*.[aA][iI][fF][fF]   binary
+*.[wW][eE][bB][mM]   binary
+*.[wW][mM][aA]       binary
+*.[mM][pP]4          binary
+*.3[gG][pP]          binary
+*.[aA][mM][rR]       binary
+*.[pP][cC][mM]       binary
+*.[rR][aA][wW]       binary
+*.[aA][uU]           binary
+*.[cC][aA][fF]       binary
+# 画像・文書
+*.[pP][nN][gG]       binary
+*.[jJ][pP][gG]       binary
+*.[jJ][pP][eE][gG]   binary
+*.[gG][iI][fF]       binary
+*.[wW][eE][bB][pP]   binary
+*.[iI][cC][oO]       binary
+*.[pP][dD][fF]       binary
+# モデル・数値データ
+*.[sS][aA][fF][eE][tT][eE][nN][sS][oO][rR][sS] binary
+*.[cC][kK][pP][tT]   binary
+*.[pP][tT]           binary
+*.[pP][tT][hH]       binary
+*.[oO][nN][nN][xX]   binary
+*.[gG][gG][uU][fF]   binary
+*.[gG][gG][mM][lL]   binary
+*.[tT][fF][lL][iI][tT][eE] binary
+*.[nN][pP][yY]       binary
+*.[nN][pP][zZ]       binary
+*.[pP][kK][lL]       binary
+*.[hH]5              binary
+*.[bB][iI][nN]       binary
+*.[oO][rR][tT]       binary
+*.[pP][tT][eE]       binary
+*.[mM][lL][mM][oO][dD][eE][lL] binary
+*.[jJ][oO][bB][lL][iI][bB] binary
+*.[pP][bB]           binary
+*.[tT][gG][zZ]       binary
+*.[bB][zZ]2          binary
+*.[xX][zZ]           binary
+*.[zZ][sS][tT]       binary
+*.[rR][aA][rR]       binary
+# アーカイブ・実行形式・署名鍵
+*.[zZ][iI][pP]       binary
+*.[gG][zZ]           binary
+*.[tT][aA][rR]       binary
+*.7[zZ]              binary
+*.[aA][pP][kK]       binary
+*.[aA][aA][bB]       binary
+*.[jJ][aA][rR]       binary
+*.[jJ][kK][sS]       binary
+*.[kK][eE][yY][sS][tT][oO][rR][eE] binary
+*.[eE][xX][eE]       binary
+*.[dD][lL][lL]       binary
+*.[sS][oO]           binary
