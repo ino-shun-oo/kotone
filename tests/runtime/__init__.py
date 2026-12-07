@@ -11,5 +11,5 @@ ROOT = next((p for p in Path(__file__).resolve().parents if (p / "src" / "kotone
 if (ROOT / "src").is_dir() and str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
-# Temporary files go to <repo>/.tmp only (DEC-013).
+# Temporary files go to <repo>/.tmp only.
 TMP = ROOT / ".tmp" / "tests"

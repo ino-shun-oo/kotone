@@ -42,7 +42,7 @@ src/kotone/
 
 ```text
 models/<name>/
-├── model.onnx           重み（配布していません。各自で用意）
+├── model.onnx           重み（Git 管理外。配布していないため各自で用意）
 └── kotone_model.json    マニフェスト（Git 管理）
 ```
 

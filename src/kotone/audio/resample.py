@@ -15,7 +15,7 @@ import numpy as np
 DEFAULT_HALF_TAPS = 48
 _KAISER_BETA = 8.0
 # 遮断周波数（出力ナイキストに対する比）。遷移帯域がナイキストをまたがないよう 1 未満にする
-# 実測（48k→16k）：8.5kHz で 40dB、10kHz で 87dB の減衰、6kHz まで平坦、7kHz で -1.2dB（QA-BUG-001 対応）
+# 実測（48k→16k）：8.5kHz で 40dB、10kHz で 87dB の減衰、6kHz まで平坦、7kHz で -1.2dB
 _CUTOFF_RATIO = 0.94
 
 

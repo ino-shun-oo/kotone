@@ -89,7 +89,7 @@ def t_resample():
     f = np.fft.rfftfreq(y[800:-800].size, 1 / 16000)
     alias = spec[(f > 3500) & (f < 4500)].max() / spec.max()
     assert alias < 0.01, alias
-    # 出力ナイキスト（8kHz）より上の成分の減衰（QA-BUG-001）
+    # 出力ナイキスト（8kHz）より上の成分の減衰（エイリアシング防止）
     for fs, ff, need in ((48000, 10000, 60), (48000, 8500, 35), (44100, 9000, 60)):
         z = resample(_sine(ff, fs), fs, 16000)[1600:-1600]
         att = 20 * np.log10((0.5 / np.sqrt(2)) / (np.sqrt(np.mean(z ** 2)) + 1e-12))
