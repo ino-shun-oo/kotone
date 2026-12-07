@@ -45,7 +45,7 @@ Shared format: 16 kHz mono PCM, float32 inside, 80-band log-mel (25 ms window, 1
 | | Result | Evidence |
 | --- | --- | --- |
 | **Verified in software** | 13 self-test checks and 11 runtime tests pass on Windows 11 with Python 3.13. They cover WAV I/O, resampling, features, streaming VAD, F0, kana conversion, the ONNX interface, the API and Studio | `kotone selftest` · [tests/runtime](tests/runtime/) |
-| **Measured with research models** | A 2.17M-parameter phoneme model reached a phoneme error rate of 0.459 (95% CI 0.451–0.466) on 648 FLEURS Japanese test clips, at a real-time factor of 0.0060 on a Ryzen 5 5500 CPU. A 14k-parameter VAD reached frame F1 0.965 on synthetic test clips. References are automatic labels, not gold. These weights are not distributed | [kotone-lab benchmarks](https://github.com/ino-shun-oo/kotone-lab/tree/main/benchmarks/results) |
+| **Measured with research models** | A 2.17M-parameter phoneme model reached a phoneme error rate of 0.459 (95% CI 0.451–0.466) on 648 FLEURS Japanese test clips, at a real-time factor of about 0.006 on a Ryzen 5 5500 CPU (single-pass measurement). A 14k-parameter VAD reached frame F1 0.965 (segment F1 0.486) on 150 synth_vad test clips (FLEURS speech mixed with noise and reverb; automatic labels). References are automatic labels, not gold. These weights are not distributed | [kotone-lab benchmarks](https://github.com/ino-shun-oo/kotone-lab/tree/main/benchmarks/results) |
 | **Open** | Microphone input has not been tested on hardware. Transcripts from the research phoneme model are not yet usable. Android and Raspberry Pi have not been tried. The speaking-rate estimate is unvalidated | — |
 
 Each record states its setup: hardware, software versions, test-set version and model file hashes.
